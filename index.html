@@ -168,16 +168,18 @@
         }
 
         update() {
+            // 【修復核心】：如果已經失活，就不要再執行任何動作，避免重複扣血
+            if (!this.active) return; 
+
             if (this.status === 'normal') {
                 this.x += this.vx;
                 this.y += this.vy;
                 this.vy += this.gravity;
                 this.angle += this.vAngle;
 
-                // 【已修改】如果掉出畫面且未被切中，取消啟動並扣除生命值
                 if (this.y > height + 150 && this.vy > 0) {
                     this.active = false;
-                    loseLife(); 
+                    loseLife(); // 只會觸發一次
                 }
             } else {
                 this.alpha -= 0.05;
@@ -440,7 +442,9 @@
             let t = triangles[i];
             t.update();
             t.draw();
-            if (!t.active && t.status !== 'normal') {
+            
+            // 【修復核心】：只要 active 是 false，就立刻把它從陣列刪除，不留後患
+            if (!t.active) {
                 triangles.splice(i, 1);
             }
         }
