@@ -168,7 +168,6 @@
         }
 
         update() {
-            // 【修復核心】：如果已經失活，就不要再執行任何動作，避免重複扣血
             if (!this.active) return; 
 
             if (this.status === 'normal') {
@@ -179,7 +178,7 @@
 
                 if (this.y > height + 150 && this.vy > 0) {
                     this.active = false;
-                    loseLife(); // 只會觸發一次
+                    loseLife(); 
                 }
             } else {
                 this.alpha -= 0.05;
@@ -428,13 +427,45 @@
         ctx.clearRect(0, 0, width, height);
 
         spawnTimer++;
-        let spawnRate = Math.max(50, 100 - Math.floor(score / 50) * 10); 
+        
+        // 【動態難度邏輯】: 經過時間越多，生成速度越快
+        // elapsedTime 範圍從 0 (剛開始) 到 30 (結束)
+        let elapsedTime = 30 - timeLeft; 
+        // 剛開始大約 80 幀生成一次，最後縮短到約 40 幀生成一次
+        let spawnRate = 80 - (elapsedTime / 30) * 40; 
+        
         if (spawnTimer > spawnRate) {
-            triangles.push(new Triangle());
             spawnTimer = 0;
             
-            if(Math.random() > 0.85) { 
-                triangles.push(new Triangle());
+            // 決定這次要拋出多少個三角形 (最多 3 個)
+            let spawnCount = 1;
+            let rand = Math.random();
+
+            if (timeLeft <= 10) {
+                // 最後 10 秒高強度: 30% 機率出 3 個，40% 機率出 2 個
+                if (rand < 0.3) spawnCount = 3;
+                else if (rand < 0.7) spawnCount = 2;
+                else spawnCount = 1;
+            } else if (timeLeft <= 20) {
+                // 剩下 20~10 秒中等強度: 30% 機率出 2 個
+                if (rand < 0.3) spawnCount = 2;
+                else spawnCount = 1;
+            } else {
+                // 剛開始 30~20 秒低強度: 極低機率出 2 個
+                if (rand < 0.1) spawnCount = 2;
+                else spawnCount = 1;
+            }
+
+            // 拋出三角形
+            for (let i = 0; i < spawnCount; i++) {
+                let t = new Triangle();
+                // 如果同時拋出多個，給予些微的初始位移與速度差異，避免完全重疊在一起
+                if (i > 0) {
+                    t.x += (Math.random() - 0.5) * 60; // 左右錯開
+                    t.vx += (Math.random() - 0.5) * 2; // 水平速度錯開
+                    t.vy += (Math.random() - 0.5) * 2; // 垂直力度錯開
+                }
+                triangles.push(t);
             }
         }
 
@@ -443,7 +474,6 @@
             t.update();
             t.draw();
             
-            // 【修復核心】：只要 active 是 false，就立刻把它從陣列刪除，不留後患
             if (!t.active) {
                 triangles.splice(i, 1);
             }
