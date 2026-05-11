@@ -63,7 +63,6 @@
             cursor: pointer;
             box-shadow: 0 5px 15px rgba(230, 126, 34, 0.4);
             transition: transform 0.1s, background-color 0.2s;
-            /* 針對 iPad 優化點擊手感 */
             touch-action: manipulation; 
         }
         button:hover { background-color: #d35400; transform: scale(1.05); }
@@ -76,13 +75,13 @@
     
     <div id="ui-layer">
         <div id="score" class="hud">分數: <span id="scoreVal">0</span></div>
-        <div id="time" class="hud">⏱️ <span id="timeVal">60</span>s</div>
+        <div id="time" class="hud">⏱️ <span id="timeVal">30</span>s</div>
         <div id="lives" class="hud">生命: <span id="livesVal">❤️❤️❤️</span></div>
     </div>
 
     <div id="overlay">
         <h1 id="titleText">畢氏定理忍者</h1>
-        <p id="descText"><b>限時 1 分鐘</b>，尋找直角三角形的斜邊！<br>請看準直角的位置，準確切開三角形的<b>「斜邊」</b>。<br>切錯邊（切到兩股）會扣生命值喔！<br><span style="color:#f1c40f; font-size:16px;">（漏掉不會扣分，可以慢慢觀察再出手）</span></p>
+        <p id="descText"><b>限時 30 秒</b>，尋找直角三角形的斜邊！<br>請看準直角的位置，準確切開三角形的<b>「斜邊」</b>。<br>切錯邊（切到兩股）或是<span style="color:#e74c3c; font-weight:bold;">漏掉未切</span>都會扣生命值喔！</p>
         <button id="startBtn">開始遊戲</button>
     </div>
 
@@ -100,7 +99,7 @@
 
     let score = 0;
     let lives = 3;
-    let timeLeft = 60; 
+    let timeLeft = 30; 
     let timerInterval = null; 
     let isPlaying = false;
     let triangles = [];
@@ -175,8 +174,10 @@
                 this.vy += this.gravity;
                 this.angle += this.vAngle;
 
+                // 【已修改】如果掉出畫面且未被切中，取消啟動並扣除生命值
                 if (this.y > height + 150 && this.vy > 0) {
                     this.active = false;
+                    loseLife(); 
                 }
             } else {
                 this.alpha -= 0.05;
@@ -344,10 +345,10 @@
     }
 
     function startGame() {
-        if (isPlaying) return; // 防止重複觸發
+        if (isPlaying) return; 
         score = 0;
         lives = 3;
-        timeLeft = 60; 
+        timeLeft = 30; 
         
         scoreVal.innerText = score;
         livesVal.innerText = '❤️❤️❤️';
@@ -366,14 +367,12 @@
         gameLoop();
     }
 
-    // 【重要修復】：針對 iPad 加入 touchstart 監聽，讓反應更即時
     startBtn.addEventListener('click', startGame);
     startBtn.addEventListener('touchstart', (e) => {
-        e.stopPropagation(); // 防止事件擴散到背景
+        e.stopPropagation(); 
         startGame();
     }, {passive: false});
 
-    // 電腦版滑鼠監聽 (不變)
     window.addEventListener('mousedown', (e) => {
         if (e.target.tagName.toLowerCase() === 'button') return;
         isSwiping = true;
@@ -393,12 +392,10 @@
     });
     window.addEventListener('mouseup', () => { isSwiping = false; trails = []; });
 
-    // 【重要修復】：iPad/手機版觸控監聽
     window.addEventListener('touchstart', (e) => {
-        // 如果摸到的是按鈕，不要阻止預設行為 (這樣按鈕才能按)
         if (e.target.tagName.toLowerCase() === 'button') return;
 
-        e.preventDefault(); // 阻止畫面捲動
+        e.preventDefault(); 
         isSwiping = true;
         let touch = e.touches[0];
         lastPoint = { x: touch.clientX, y: touch.clientY };
